@@ -1020,11 +1020,9 @@ async function act(e){
 
 /* ---------- подарки профиля: используем существующую таблицу user_gifts ---------- */
 const PROFILE_GIFTS=[
- {type:'ordinary',name:'Обычная сирень',price:15,img:'Обычная сирень.gif'},
- {type:'neon',name:'Неоновая сирень',price:20,img:'Неоновая сирень.gif'},
- {type:'fire',name:'Огненная сирень',price:25,img:'Огненная сирень.gif'},
- {type:'rainbow',name:'Радужная сирень',price:30,img:'Радужная сирень.gif'}
+ {type:'cocoa',name:'Какао',price:10,model:'cocoa.html'}
 ];
+const giftModel=g=>`<iframe class="pf-gm" src="${encodeURI(g.model)}?transparent" title="${giftEsc(g.name)}" loading="lazy" scrolling="no" tabindex="-1"></iframe>`;
 let giftLayer=null;
 const giftEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function closeGiftLayer(){if(giftLayer){giftLayer.remove();giftLayer=null}}
@@ -1042,42 +1040,17 @@ async function openGiftShop(){
  if(giftLayer!==d)return;
  if(bal.error||!bal.data){d.querySelector('.pf-gift-body').innerHTML='<div class="pf-em">Не удалось получить баланс: '+giftEsc(bal.error?.message||'нет данных')+'</div>';return}
  const coins=Number(bal.data.coins)||0;
- const testGrant=S.me.id==='ace94598-8ba0-4dc9-90dd-e2f5538e11d9'&&!localStorage.getItem('lych_test_50_used_ace94598');
- d.querySelector('.pf-gift-body').innerHTML=`<div class="pf-gift-balance">Твой баланс: <b>${coins} MilkyCoin</b></div>${testGrant?'<button class="pf-b" data-test-coins style="margin:0 0 14px;width:100%">🧪 +50 тестовых монет</button>':''}<div class="pf-gift-grid">${PROFILE_GIFTS.map(g=>`<article class="pf-gift-card"><img src="${encodeURI(g.img)}" alt="${giftEsc(g.name)}" loading="lazy"><b>${giftEsc(g.name)}</b><small>${g.price} MilkyCoin</small><button class="pf-b" data-send-gift="${g.type}" ${coins<g.price?'disabled':''}>Подарить</button></article>`).join('')}</div><p class="pf-gift-hint">Подарок появится в коллекции получателя.</p>`;
+const testGrant=false;
+ d.querySelector('.pf-gift-body').innerHTML=`<div class="pf-gift-balance">Твой баланс: <b>${coins} MilkyCoin</b></div>${testGrant?'<button class="pf-b" data-test-coins style="margin:0 0 14px;width:100%">🧪 +50 тестовых монет</button>':''}<div class="pf-gift-grid">${PROFILE_GIFTS.map(g=>`<article class="pf-gift-card">${giftModel(g)}<b>${giftEsc(g.name)}</b><small>${g.price} MilkyCoin</small><button class="pf-b" data-send-gift="${g.type}" ${coins<g.price?'disabled':''}>Подарить</button></article>`).join('')}</div><p class="pf-gift-hint">Подарок появится в коллекции получателя.</p>`;
  d.addEventListener('click',async e=>{
-  const testBtn=e.target.closest('[data-test-coins]');
-  if(testBtn){
-   if(S.me.id!=='ace94598-8ba0-4dc9-90dd-e2f5538e11d9'||localStorage.getItem('lych_test_50_used_ace94598'))return;
-   testBtn.disabled=true;testBtn.textContent='Начисляем…';
-   const current=await SB.from('profiles').select('coins').eq('id',S.me.id).maybeSingle();
-   if(current.error||!current.data){testBtn.disabled=false;testBtn.textContent='+50 не удалось';note('Не удалось прочитать баланс: '+(current.error?.message||'нет данных'));return}
-   const updated=await SB.from('profiles').update({coins:(Number(current.data.coins)||0)+50}).eq('id',S.me.id).select('id');
-   if(updated.error||!updated.data?.length){testBtn.disabled=false;testBtn.textContent='🧪 +50 тестовых монет';note('Supabase не разрешил изменить баланс: '+(updated.error?.message||'нет прав RLS'));return}
-   localStorage.setItem('lych_test_50_used_ace94598','1');
-   const newBalance=(Number(current.data.coins)||0)+50;
-   d.querySelector('.pf-gift-balance b').textContent=newBalance+' MilkyCoin';
-   d.querySelectorAll('[data-send-gift]').forEach(x=>{const g=PROFILE_GIFTS.find(z=>z.type===x.dataset.sendGift);if(g&&newBalance>=g.price)x.disabled=false});
-   testBtn.remove();document.querySelectorAll('.cn').forEach(x=>x.textContent=newBalance);
-   note('Готово! Начислено 50 тестовых MilkyCoin 🧪');return;
-  }
   const b=e.target.closest('[data-send-gift]');if(!b)return;
   const g=PROFILE_GIFTS.find(x=>x.type===b.dataset.sendGift);if(!g)return;
   if(!confirm(`Отправить «${g.name}» за ${g.price} MilkyCoin пользователю ${receiverName}?`))return;
   b.disabled=true;b.textContent='Отправляем…';
-  const fresh=await SB.from('profiles').select('coins').eq('id',S.me.id).maybeSingle();
-  if(fresh.error||!fresh.data||Number(fresh.data.coins)<g.price){b.disabled=false;b.textContent='Подарить';note('Не хватает монет или не удалось проверить баланс');return}
-  const before=Number(fresh.data.coins),after=before-g.price;
-  const debit=await SB.from('profiles').update({coins:after}).eq('id',S.me.id).gte('coins',g.price).select('id');
-  if(debit.error||!debit.data?.length){b.disabled=false;b.textContent='Подарить';note('Не удалось списать монеты: '+(debit.error?.message||'баланс уже изменился или нет прав'));return}
-  const ins=await SB.from('user_gifts').insert({sender_id:S.me.id,receiver_id:receiverId,gift_type:g.type});
-  if(ins.error){
-   const refund=await SB.from('profiles').update({coins:before}).eq('id',S.me.id);
-   b.disabled=false;b.textContent='Подарить';
-   note('Сервер не принял подарок: '+ins.error.message+(refund.error?' · Не удалось вернуть монеты автоматически!':' · Монеты возвращены'));
-   return;
-  }
-  document.querySelectorAll('.cn').forEach(x=>x.textContent=after);
-  note('Подарок отправлен! 🌸');closeGiftLayer();
+  const r=await SB.rpc('send_gift',{p_receiver:receiverId,p_type:g.type});
+  if(r.error){b.disabled=false;b.textContent='Подарить';note('Не получилось: '+r.error.message);return}
+  document.querySelectorAll('.cn').forEach(x=>x.textContent=r.data);
+  note('Подарок отправлен');closeGiftLayer();
  });
 }
 async function openMyGifts(){
@@ -1085,13 +1058,15 @@ async function openMyGifts(){
  const SB=db(),d=giftFrame('Мои подарки','<div class="pf-em">Загружаем коллекцию…</div>');
  const r=await SB.from('user_gifts').select('sender_id,receiver_id,gift_type,created_at').or('receiver_id.eq.'+S.me.id+',sender_id.eq.'+S.me.id).order('created_at',{ascending:false}).limit(100);
  if(giftLayer!==d)return;
- if(r.error){d.querySelector('.pf-gift-body').innerHTML='<div class="pf-em">Не удалось загрузить подарки: '+giftEsc(r.error.message)+'</div><p class="pf-gift-hint">Возможно, у текущего аккаунта нет доступа к таблице подарков.</p>';return}
- const rows=r.data||[];
- if(!rows.length){d.querySelector('.pf-gift-body').innerHTML='<div class="pf-em">Пока подарков нет 🌸</div>';return}
+ if(r.error){d.querySelector('.pf-gift-body').innerHTML='<div class="pf-em">Не удалось загрузить подарки: '+giftEsc(r.error.message)+'</div>';return}
+ const rows=(r.data||[]).filter(x=>PROFILE_GIFTS.some(g=>g.type===x.gift_type));
+ if(!rows.length){d.querySelector('.pf-gift-body').innerHTML='<div class="pf-em">Пока подарков нет</div>';return}
  const ids=[...new Set(rows.flatMap(x=>[x.sender_id,x.receiver_id]))];
  const users=await SB.from('profiles').select('id,name').in('id',ids);
  const names=Object.fromEntries((users.data||[]).map(x=>[x.id,x.name||'Пользователь']));
- d.querySelector('.pf-gift-body').innerHTML='<div class="pf-gift-grid">'+rows.map(x=>{const g=PROFILE_GIFTS.find(z=>z.type===x.gift_type)||PROFILE_GIFTS[0],sent=x.sender_id===S.me.id,other=names[sent?x.receiver_id:x.sender_id]||'Пользователь';return `<article class="pf-gift-card"><img src="${encodeURI(g.img)}" alt="${giftEsc(g.name)}" loading="lazy"><b>${giftEsc(g.name)}</b><small>${sent?'Ты подарил(а)':'От'}: ${giftEsc(other)}</small><small>${x.created_at?new Date(x.created_at).toLocaleDateString('ru-RU'):''}</small></article>`}).join('')+'</div>';
+ const by={};
+ rows.forEach(x=>{const g=PROFILE_GIFTS.find(z=>z.type===x.gift_type),sent=x.sender_id===S.me.id,o=by[g.type]=by[g.type]||{g:g,got:[],sent:[]};(sent?o.sent:o.got).push(names[sent?x.receiver_id:x.sender_id]||'Пользователь')});
+ d.querySelector('.pf-gift-body').innerHTML='<div class="pf-gift-grid">'+Object.values(by).map(o=>`<article class="pf-gift-card">${giftModel(o.g)}<b>${giftEsc(o.g.name)}</b>${o.got.length?`<small>Получено: ${o.got.length}. От: ${giftEsc([...new Set(o.got)].slice(0,5).join(', '))}</small>`:''}${o.sent.length?`<small>Подарено: ${o.sent.length}</small>`:''}</article>`).join('')+'</div>';
 }
 const giftCss=document.createElement('style');giftCss.textContent=`
 .pf-gift-modal{max-width:760px}.pf-gift-balance{padding:12px 15px;border-radius:14px;background:var(--c2);margin-bottom:16px;color:var(--ptx)}
@@ -1100,6 +1075,8 @@ const giftCss=document.createElement('style');giftCss.textContent=`
 .pf-gift-card img{width:100%;height:125px;object-fit:contain;border-radius:12px;background:rgba(0,0,0,.12)}
 .pf-gift-card b{font-size:13px}.pf-gift-card small{font-size:12px;color:var(--pmu)}.pf-gift-card .pf-b{width:100%;height:38px;padding:0 10px}.pf-gift-card .pf-b:disabled{opacity:.45;cursor:not-allowed}
 .pf-gift-hint{font-size:12px;color:var(--pmu);margin:14px 0 0}
+.pf-gm{display:block;width:100%;height:180px;border:0;background:transparent;pointer-events:none}
+.pf-gift-grid{grid-template-columns:repeat(auto-fit,minmax(145px,220px));justify-content:center}
 @media(max-width:520px){.pf-gift-modal{padding:16px}.pf-gift-card img{height:100px}}
 `;document.head.appendChild(giftCss);
 
