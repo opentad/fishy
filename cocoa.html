@@ -3,40 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Зимние подарки 3D</title>
+<meta name="color-scheme" content="light">
+<title>Какао</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; }
-  body {
-    background: radial-gradient(ellipse at 50% 35%, #eaf3fb 0%, #bcd4ea 60%, #8fb0d1 100%);
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
   #stage { position: fixed; inset: 0; touch-action: none; }
   #stage canvas { display: block; width: 100%; height: 100%; }
-  .tabs { position: fixed; left: 0; right: 0; bottom: 20px; display: flex; gap: 10px; justify-content: center; }
-  .tabs button {
-    border: 0; border-radius: 20px; padding: 10px 20px; font-size: 15px;
-    background: rgba(255,255,255,.6); color: #27425e;
-  }
-  .tabs button.on { background: #27425e; color: #fff; }
-  body.transparent { background: none; }
-  body.transparent .tabs { display: none; }
 </style>
 </head>
 <body>
 <div id="stage"></div>
-<div class="tabs">
-  <button data-m="cocoa">Какао</button>
-  <button data-m="snowman">Снеговик</button>
-</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function () {
-  var P = new URLSearchParams(location.search);
-  var which = P.get('model') === 'snowman' ? 'snowman' : 'cocoa';
-  if (P.has('transparent')) document.body.classList.add('transparent');
-
-  // ---------- помощники ----------
   function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h || w; return c; }
   function tex(c, rx, ry, srgb) {
     var t = new THREE.CanvasTexture(c);
@@ -62,7 +42,6 @@
     x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
     return new THREE.CanvasTexture(c);
   }
-  // снег / зефир: мелкие крапинки
   function noiseCanvas(base, specks, n) {
     var c = cv(256), g = c.getContext('2d');
     g.fillStyle = base; g.fillRect(0, 0, 256, 256);
@@ -73,24 +52,6 @@
     }
     return c;
   }
-  // вязка: ёлочки-петельки, можно с полосками
-  function knitCanvas(c1, c2, dir) {
-    var c = cv(128), g = c.getContext('2d');
-    g.fillStyle = c1; g.fillRect(0, 0, 128, 128);
-    if (c2) {
-      g.fillStyle = c2;
-      for (var k = 0; k < 128; k += 32) {
-        if (dir === 'v') g.fillRect(k, 0, 16, 128); else g.fillRect(0, k, 128, 16);
-      }
-    }
-    g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 2;
-    for (var y = 0; y < 128; y += 8) for (var x = 0; x < 128; x += 8) {
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4, y + 8); g.lineTo(x + 8, y); g.stroke();
-    }
-    return c;
-  }
-  function onSphere(cy, r, x, y) { return Math.sqrt(Math.max(0, r * r - x * x - (y - cy) * (y - cy))); }
-
   function steamFor(g, y0, n) {
     var tx = soft(255, 255, 255, 0.9), a = [];
     for (var i = 0; i < n; i++) {
@@ -136,14 +97,16 @@
   rim.position.set(-5, 3, -4);
   scene.add(rim);
 
+  var FLOOR_Y = -1.6;
   var floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.22 }));
   floor.rotation.x = -Math.PI / 2;
+  floor.position.y = FLOOR_Y;
   floor.receiveShadow = true;
   scene.add(floor);
 
   // падающий снег
-  var FN = 90, fpos = new Float32Array(FN * 3), fspd = [];
-  for (var i = 0; i < FN; i++) {
+  var FN = 90, fpos = new Float32Array(FN * 3), fspd = [], i;
+  for (i = 0; i < FN; i++) {
     fpos[i * 3] = (Math.random() - 0.5) * 10;
     fpos[i * 3 + 1] = (Math.random() - 0.5) * 8;
     fpos[i * 3 + 2] = (Math.random() - 0.5) * 6;
@@ -155,182 +118,86 @@
     map: soft(255, 255, 255, 1), size: 0.14, transparent: true, depthWrite: false, opacity: 0.9
   })));
 
-  // ---------- модель: какао ----------
-  function buildCocoa() {
-    var g = new THREE.Group(), upd = [];
-    var sn = tex(noiseCanvas('#fff3e6', ['#e8d3bd', '#ffffff'], 1500), 2, 2, true);
+  // ---------- какао ----------
+  var g = new THREE.Group(), upd = [];
+  g.position.y = FLOOR_Y;
+  scene.add(g);
+  var sn = tex(noiseCanvas('#fff3e6', ['#e8d3bd', '#ffffff'], 1500), 2, 2, true);
 
-    // блюдце
-    M(new THREE.CylinderGeometry(1.55, 1.35, 0.1, 64), S({ color: 0xa8c6e6, roughness: 0.3 }), 0, 0.05, 0, g);
+  M(new THREE.CylinderGeometry(1.55, 1.35, 0.1, 64), S({ color: 0xa8c6e6, roughness: 0.3 }), 0, 0.05, 0, g);
 
-    // кружка (стенка с толщиной)
-    var prof = [[0, 0], [0.8, 0], [0.92, 0.12], [0.95, 0.4], [0.95, 1.5], [0.9, 1.56], [0.85, 1.5], [0.85, 0.25], [0, 0.25]]
-      .map(function (p) { return new THREE.Vector2(p[0], p[1]); });
-    var mugMat = new THREE.MeshPhysicalMaterial({ color: 0xf2ebe0, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide });
-    M(new THREE.LatheGeometry(prof, 64), mugMat, 0, 0.1, 0, g);
+  var prof = [[0, 0], [0.8, 0], [0.92, 0.12], [0.95, 0.4], [0.95, 1.5], [0.9, 1.56], [0.85, 1.5], [0.85, 0.25], [0, 0.25]]
+    .map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+  var mugMat = new THREE.MeshPhysicalMaterial({ color: 0xf2ebe0, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide });
+  M(new THREE.LatheGeometry(prof, 64), mugMat, 0, 0.1, 0, g);
 
-    // красная полоса с узором
-    var bc = cv(960, 144), b = bc.getContext('2d');
-    b.fillStyle = '#b3262e'; b.fillRect(0, 0, 960, 144);
-    b.fillStyle = '#fff4ea';
-    b.fillRect(0, 12, 960, 6); b.fillRect(0, 126, 960, 6);
-    for (var d = 0; d < 16; d++) {
-      var cx = d * 60 + 30;
-      b.beginPath(); b.moveTo(cx, 44); b.lineTo(cx + 26, 72); b.lineTo(cx, 100); b.lineTo(cx - 26, 72); b.closePath(); b.fill();
-      b.beginPath(); b.arc(cx + 30, 72, 5, 0, 7); b.fill();
-      b.beginPath(); b.arc(cx, 72, 6, 0, 7); b.fillStyle = '#b3262e'; b.fill(); b.fillStyle = '#fff4ea';
-    }
-    var band = new THREE.Mesh(new THREE.CylinderGeometry(0.957, 0.957, 0.8, 64, 1, true),
-      new THREE.MeshPhysicalMaterial({ map: tex(bc, 1, 1, true), roughness: 0.25, clearcoat: 0.8 }));
-    band.position.y = 0.95; band.castShadow = true; g.add(band);
-
-    // ручка
-    var handle = M(new THREE.TorusGeometry(0.4, 0.09, 16, 32, Math.PI), mugMat, 0.93, 0.95, 0, g);
-    handle.rotation.z = -Math.PI / 2;
-
-    // какао сверху (с завитком сливок)
-    var cc = cv(256), c = cc.getContext('2d');
-    var gr = c.createRadialGradient(128, 128, 0, 128, 128, 128);
-    gr.addColorStop(0, '#6b3a1f'); gr.addColorStop(1, '#3b1c0d');
-    c.fillStyle = gr; c.fillRect(0, 0, 256, 256);
-    c.strokeStyle = 'rgba(255,236,210,.85)'; c.lineWidth = 12; c.lineCap = 'round';
-    c.beginPath();
-    for (var a = 0; a < 18; a += 0.15) {
-      var r = 6 + a * 6;
-      var px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r;
-      if (a === 0) c.moveTo(px, py); else c.lineTo(px, py);
-    }
-    c.stroke();
-    var liquid = new THREE.Mesh(new THREE.CircleGeometry(0.85, 48),
-      S({ map: tex(cc, 1, 1, true), roughness: 0.2 }));
-    liquid.rotation.x = -Math.PI / 2; liquid.position.y = 1.5; liquid.receiveShadow = true; g.add(liquid);
-
-    // зефирки
-    var mal = [], mm = S({ color: 0xfff1e2, map: sn, bumpMap: sn, bumpScale: 1, roughness: 0.85 });
-    [[-0.3, 0.2], [0.25, 0.3], [0.05, -0.3], [-0.35, -0.25]].forEach(function (p, k) {
-      var m = M(new THREE.SphereGeometry(0.22, 24, 16), mm, p[0], 1.55, p[1], g);
-      m.scale.set(1, 0.8, 1);
-      m.rotation.y = k;
-      mal.push(m);
-    });
-
-    // палочка корицы
-    var cin = cv(64), ci = cin.getContext('2d');
-    ci.fillStyle = '#9a5428'; ci.fillRect(0, 0, 64, 64);
-    ci.strokeStyle = '#6b3414'; ci.lineWidth = 3;
-    for (var y = 4; y < 64; y += 9) { ci.beginPath(); ci.moveTo(0, y); ci.lineTo(64, y + 3); ci.stroke(); }
-    var stick = M(new THREE.CylinderGeometry(0.06, 0.06, 1.7, 14), S({ map: tex(cin, 1, 2, true), roughness: 0.9 }), -0.25, 1.95, -0.1, g);
-    stick.rotation.z = -0.55; stick.rotation.x = 0.12;
-
-    upd.push(steamFor(g, 1.7, 7));
-    upd.push(function (t) {
-      mal.forEach(function (m, k) {
-        m.position.y = 1.55 + Math.sin(t * 1.6 + k * 1.7) * 0.025;
-        m.rotation.y += 0.004;
-      });
-    });
-    return { g: g, y: -1.6, halfW: 2.0, halfH: 2.5, camH: 0.38,
-      update: function (t, dt) { upd.forEach(function (f) { f(t, dt); }); } };
+  var bc = cv(960, 144), b = bc.getContext('2d');
+  b.fillStyle = '#b3262e'; b.fillRect(0, 0, 960, 144);
+  b.fillStyle = '#fff4ea';
+  b.fillRect(0, 12, 960, 6); b.fillRect(0, 126, 960, 6);
+  for (var d = 0; d < 16; d++) {
+    var cx = d * 60 + 30;
+    b.beginPath(); b.moveTo(cx, 44); b.lineTo(cx + 26, 72); b.lineTo(cx, 100); b.lineTo(cx - 26, 72); b.closePath(); b.fill();
+    b.beginPath(); b.arc(cx + 30, 72, 5, 0, 7); b.fill();
+    b.beginPath(); b.arc(cx, 72, 6, 0, 7); b.fillStyle = '#b3262e'; b.fill(); b.fillStyle = '#fff4ea';
   }
+  var band = new THREE.Mesh(new THREE.CylinderGeometry(0.957, 0.957, 0.8, 64, 1, true),
+    new THREE.MeshPhysicalMaterial({ map: tex(bc, 1, 1, true), roughness: 0.25, clearcoat: 0.8 }));
+  band.position.y = 0.95; band.castShadow = true; g.add(band);
 
-  // ---------- модель: снеговик ----------
-  function buildSnowman() {
-    var g = new THREE.Group(), upd = [];
-    var snc = noiseCanvas('#f4f8fd', ['#c6daf0', '#ffffff', '#d8e6f4'], 3000);
-    var snow = S({ color: 0xffffff, map: tex(snc, 2, 2, true), bumpMap: tex(snc, 2, 2), bumpScale: 1.6, roughness: 0.95 });
-    var coal = S({ color: 0x15151a, roughness: 0.3 });
+  var handle = M(new THREE.TorusGeometry(0.4, 0.09, 16, 32, Math.PI), mugMat, 0.93, 0.95, 0, g);
+  handle.rotation.z = -Math.PI / 2;
 
-    M(new THREE.SphereGeometry(1.05, 48, 32), snow, 0, 1.05, 0, g);
-    var torso = M(new THREE.SphereGeometry(0.78, 48, 32), snow, 0, 2.4, 0, g);
-    // пуговицы
-    [2.75, 2.4, 2.05].forEach(function (y) {
-      M(new THREE.SphereGeometry(0.075, 14, 10), coal, 0, y, onSphere(2.4, 0.78, 0, y) + 0.01, g);
-    });
-
-    // голова: отдельная группа, чтобы наклоняться
-    var H = 3.0, head = new THREE.Group();
-    head.position.y = H; g.add(head);
-    M(new THREE.SphereGeometry(0.56, 48, 32), snow, 0, 3.52 - H, 0, head);
-    [-0.2, 0.2].forEach(function (x) {
-      M(new THREE.SphereGeometry(0.06, 14, 10), coal, x, 3.62 - H, onSphere(3.52, 0.56, x, 3.62), head);
-    });
-    var nose = M(new THREE.ConeGeometry(0.09, 0.5, 18), S({ color: 0xe0661a, roughness: 0.6 }), 0, 3.5 - H, 0.78, head);
-    nose.rotation.x = Math.PI / 2;
-    for (var k = -2; k <= 2; k++) {
-      var mx = k * 0.1, my = 3.32 + 0.025 * k * k;
-      M(new THREE.SphereGeometry(0.035, 10, 8), coal, mx, my - H, onSphere(3.52, 0.56, mx, my), head);
-    }
-
-    // шапка
-    var hatMat = S({ color: 0xffffff, map: tex(knitCanvas('#2d6fb4'), 3, 2, true), bumpMap: tex(knitCanvas('#808080'), 3, 2), bumpScale: 1.5, roughness: 0.95 });
-    var hat = new THREE.Group();
-    hat.position.set(0, 3.82 - H, 0); hat.rotation.z = 0.1; head.add(hat);
-    M(new THREE.SphereGeometry(0.6, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), hatMat, 0, 0, 0, hat);
-    var brim = M(new THREE.TorusGeometry(0.6, 0.12, 14, 40), S({ color: 0xffffff, map: tex(knitCanvas('#f0f4fa'), 6, 1, true), roughness: 0.95 }), 0, 0, 0, hat);
-    brim.rotation.x = Math.PI / 2;
-    M(new THREE.SphereGeometry(0.17, 20, 14), S({ color: 0xffffff, map: tex(knitCanvas('#f6f9fd'), 1, 1, true), roughness: 1 }), 0, 0.62, 0, hat);
-
-    // шарф
-    var scarfMat = S({ color: 0xffffff, map: tex(knitCanvas('#c8283a', '#f5efe6', 'v'), 3, 1, true), bumpMap: tex(knitCanvas('#808080'), 3, 1), bumpScale: 1.2, roughness: 0.95 });
-    var ring = M(new THREE.TorusGeometry(0.52, 0.15, 16, 44), scarfMat, 0, 3.02, 0, g);
-    ring.rotation.x = Math.PI / 2;
-    var tailG = new THREE.Group();
-    tailG.position.set(0.32, 3.0, 0.48); g.add(tailG);
-    M(new THREE.BoxGeometry(0.3, 0.95, 0.1),
-      S({ color: 0xffffff, map: tex(knitCanvas('#c8283a', '#f5efe6', 'h'), 1, 2, true), roughness: 0.95 }), 0, -0.48, 0.05, tailG);
-
-    // руки-веточки
-    var wood = S({ color: 0x5b3a1e, roughness: 1 });
-    function arm(side) {
-      var p = new THREE.Group();
-      p.position.set(0.7 * side, 2.55, 0); g.add(p);
-      var m = M(new THREE.CylinderGeometry(0.035, 0.05, 1.1, 8), wood, 0.55 * side, 0, 0, p);
-      m.rotation.z = Math.PI / 2;
-      var tw = M(new THREE.CylinderGeometry(0.025, 0.035, 0.35, 8), wood, 0.85 * side, 0.12, 0, p);
-      tw.rotation.z = -0.7 * side;
-      return p;
-    }
-    var armR = arm(1), armL = arm(-1);
-    armL.rotation.z = -0.5; // левая вверх
-
-    upd.push(function (t) {
-      var sq = Math.sin(t * 3) * 0.012;
-      g.scale.set(1 - sq, 1 + sq, 1 - sq);
-      head.rotation.z = Math.sin(t * 1.5) * 0.06;
-      head.rotation.y = Math.sin(t * 0.9) * 0.3;
-      armR.rotation.z = 0.5 + Math.sin(t * 3.2) * 0.3;
-      armL.rotation.z = -0.5 + Math.sin(t * 1.4) * 0.05;
-      tailG.rotation.z = Math.sin(t * 2) * 0.12;
-      tailG.rotation.x = Math.sin(t * 1.6) * 0.08;
-    });
-    return { g: g, y: -2.2, halfW: 1.9, halfH: 2.6, camH: 0.08,
-      update: function (t, dt) { upd.forEach(function (f) { f(t, dt); }); } };
+  var cc = cv(256), c = cc.getContext('2d');
+  var gr = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, '#6b3a1f'); gr.addColorStop(1, '#3b1c0d');
+  c.fillStyle = gr; c.fillRect(0, 0, 256, 256);
+  c.strokeStyle = 'rgba(255,236,210,.85)'; c.lineWidth = 12; c.lineCap = 'round';
+  c.beginPath();
+  for (var a = 0; a < 18; a += 0.15) {
+    var r = 6 + a * 6;
+    var px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r;
+    if (a === 0) c.moveTo(px, py); else c.lineTo(px, py);
   }
+  c.stroke();
+  var liquid = new THREE.Mesh(new THREE.CircleGeometry(0.85, 48), S({ map: tex(cc, 1, 1, true), roughness: 0.2 }));
+  liquid.rotation.x = -Math.PI / 2; liquid.position.y = 1.5; liquid.receiveShadow = true; g.add(liquid);
 
-  // ---------- переключение модели ----------
-  var cur = null, tabs = document.querySelectorAll('.tabs button');
-  function show(name) {
-    which = name;
-    if (cur) scene.remove(cur.g);
-    cur = name === 'snowman' ? buildSnowman() : buildCocoa();
-    cur.g.position.y = cur.y;
-    floor.position.y = cur.y;
-    scene.add(cur.g);
-    for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].dataset.m === name);
-    fit();
-  }
-  for (var q = 0; q < tabs.length; q++) tabs[q].addEventListener('click', function (e) { show(e.currentTarget.dataset.m); });
+  var mal = [], mm = S({ color: 0xfff1e2, map: sn, bumpMap: sn, bumpScale: 1, roughness: 0.85 });
+  [[-0.3, 0.2], [0.25, 0.3], [0.05, -0.3], [-0.35, -0.25]].forEach(function (p, k) {
+    var m = M(new THREE.SphereGeometry(0.22, 24, 16), mm, p[0], 1.55, p[1], g);
+    m.scale.set(1, 0.8, 1);
+    m.rotation.y = k;
+    mal.push(m);
+  });
 
+  var cin = cv(64), ci = cin.getContext('2d');
+  ci.fillStyle = '#9a5428'; ci.fillRect(0, 0, 64, 64);
+  ci.strokeStyle = '#6b3414'; ci.lineWidth = 3;
+  for (var y = 4; y < 64; y += 9) { ci.beginPath(); ci.moveTo(0, y); ci.lineTo(64, y + 3); ci.stroke(); }
+  var stick = M(new THREE.CylinderGeometry(0.06, 0.06, 1.7, 14), S({ map: tex(cin, 1, 2, true), roughness: 0.9 }), -0.25, 1.95, -0.1, g);
+  stick.rotation.z = -0.55; stick.rotation.x = 0.12;
+
+  upd.push(steamFor(g, 1.7, 7));
+  upd.push(function (t) {
+    mal.forEach(function (m, k) {
+      m.position.y = 1.55 + Math.sin(t * 1.6 + k * 1.7) * 0.025;
+      m.rotation.y += 0.004;
+    });
+  });
+
+  // ---------- размер под окно ----------
   function fit() {
     var w = stage.clientWidth || window.innerWidth, h = stage.clientHeight || window.innerHeight;
     renderer.setSize(w, h);
     camera.aspect = w / h;
     var tn = Math.tan(16 * Math.PI / 180);
-    var d = Math.max(cur.halfH / tn, cur.halfW / (tn * camera.aspect));
-    camera.position.set(0, d * cur.camH, d);
+    var dist = Math.max(2.5 / tn, 2.0 / (tn * camera.aspect));
+    camera.position.set(0, dist * 0.38, dist);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
   }
+  fit();
   window.addEventListener('resize', fit);
 
   // ---------- управление пальцем ----------
@@ -354,7 +221,6 @@
   stage.addEventListener('pointercancel', function () { dragging = false; });
 
   // ---------- цикл ----------
-  show(which);
   var start = performance.now(), prev = start;
   function frame(now) {
     var t = (now - start) / 1000, dt = Math.min(0.05, (now - prev) / 1000);
@@ -369,15 +235,15 @@
     }
     if (!dragging) { userY *= 0.97; userX *= 0.97; }
 
-    cur.g.rotation.y = Math.sin(t * 0.6) * 0.5 + userY + spin;
-    cur.g.rotation.x = userX;
-    cur.g.position.y = cur.y + hop;
-    cur.update(t, dt);
+    g.rotation.y = Math.sin(t * 0.6) * 0.5 + userY + spin;
+    g.rotation.x = userX;
+    g.position.y = FLOOR_Y + hop;
+    upd.forEach(function (f) { f(t, dt); });
 
-    for (var i = 0; i < FN; i++) {
-      fpos[i * 3 + 1] -= fspd[i] * dt;
-      fpos[i * 3] += Math.sin(t + i) * 0.003;
-      if (fpos[i * 3 + 1] < -4) fpos[i * 3 + 1] = 4;
+    for (var j = 0; j < FN; j++) {
+      fpos[j * 3 + 1] -= fspd[j] * dt;
+      fpos[j * 3] += Math.sin(t + j) * 0.003;
+      if (fpos[j * 3 + 1] < -4) fpos[j * 3 + 1] = 4;
     }
     fg.attributes.position.needsUpdate = true;
 
