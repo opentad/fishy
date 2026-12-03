@@ -1,4 +1,4 @@
-/* Милки-соцсеть: комната модераторов и жалобы (тёмная тема) */
+/* Милки-соцсеть: комната модераторов и жалобы (тёмная тема) + режим ЧС */
 (function(){
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const PAL=['#f0a04b','#e5617a','#8774e1','#4fb9e6','#5cc08a','#e8793a','#4a8fd9'];
@@ -10,6 +10,7 @@ const dt=t=>{const d=new Date(t);return p2(d.getDate())+'.'+p2(d.getMonth()+1)+'
 const tm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const nz=s=>String(s||'').trim().toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ');
 const KN=k=>({npd:'ИП на НПД',ip:'ИП',ooo:'ООО'})[String(k||'').toLowerCase()]||'ИП';
+const pn=x=>x.fio||x.name||'Без имени';
 const IC={
  ok:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM8 12.3l2.8 2.8 5.2-5.6',
  ban:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM6 6l12 12',
@@ -71,7 +72,7 @@ css.textContent=`
 .md-red{width:100%;height:42px;border-radius:14px;background:#d9475f;color:#fff;font-weight:700}`;
 document.head.appendChild(css);
 
-let isMod=false,P=[],PM={},B={},R=[],W=[],Z=[],tab='f',q='',view='list',menu=null,unArm=null;
+let isOwner=false,LD=false,LA=[],isMod=false,P=[],PM={},B={},R=[],W=[],Z=[],tab='f',q='',view='list',menu=null,unArm=null;
 const sec=document.createElement('section');sec.id='v-mod';sec.hidden=true;
 document.querySelector('.main').appendChild(sec);
 
@@ -88,9 +89,12 @@ function syncMenu(){
 async function init(){
   const sb=SB_();if(!sb)return;
   const u=(await sb.auth.getUser()).data.user;
-  if(!u){isMod=false;window.IS_MOD=false;syncMenu();return}
+  if(!u){isMod=false;isOwner=false;window.IS_MOD=false;syncMenu();return}
   const r=await sb.from('moderators').select('user_id').eq('user_id',u.id).maybeSingle();
-  isMod=!!r.data;window.IS_MOD=isMod;syncMenu();
+  isMod=!!r.data;window.IS_MOD=isMod;
+  const ls=await sb.rpc('lockdown_state');
+  isOwner=!!(ls.data&&ls.data.owner);LD=!!(ls.data&&ls.data.closed);
+  syncMenu();
 }
 document.addEventListener('sb',()=>{init();const sb=SB_();if(sb)sb.auth.onAuthStateChange(()=>setTimeout(init,0))});
 if(SB_())init();
@@ -118,11 +122,11 @@ async function load(){
 }
 function draw(){
   const sub=view!=='list';
-  const T=view==='rep'?['Жалобы','Открытые жалобы пользователей']:view==='pw'?['Заявки на вход','Забыли пароль: свяжись с учеником и уточни, подавал ли он заявку в это время']:view==='biz'?['Заявки на бизнес','Проверь название и описание: без копий чужих проектов и запрещённого']:['Комната модераторов','Ученики по полу, жалобы и блокировки'];
+  const T=view==='rep'?['Жалобы','Открытые жалобы пользователей']:view==='pw'?['Заявки на вход','Забыли пароль: свяжись с учеником и уточни, подавал ли он заявку в это время']:view==='biz'?['Заявки на бизнес','Проверь название и описание: без копий чужих проектов и запрещённого']:view==='chs'?['ЧС','Закрытие ленты, профилей, FreshMilk и офиса']:['Комната модераторов','Ученики по полу, жалобы и блокировки'];
   const wn=W.filter(x=>x.status==='pending').length;
-  sec.innerHTML=`<div class="md-h"><div>${sub?'<button class="md-back" data-back>‹ Назад</button>':''}<h1>${T[0]}</h1><p>${T[1]}</p></div>${sub?'':`<div class="md-rel"><button class="md-ib" data-hm aria-label="Ещё">${ic('dots')}</button>${menu==='h'?`<div class="md-pop"><button data-reps>${ic('flag')}Жалобы${R.length?' ('+R.length+')':''}</button><button data-pws>${ic('key')}Заявки на вход${wn?' ('+wn+')':''}</button><button data-bzs>${ic('biz')}Заявки на бизнес${Z.length?' ('+Z.length+')':''}</button></div>`:''}</div>`}</div>`+
+  sec.innerHTML=`<div class="md-h"><div>${sub?'<button class="md-back" data-back>‹ Назад</button>':''}<h1>${T[0]}</h1><p>${T[1]}</p></div>${sub?'':`<div class="md-rel"><button class="md-ib" data-hm aria-label="Ещё">${ic('dots')}</button>${menu==='h'?`<div class="md-pop"><button data-reps>${ic('flag')}Жалобы${R.length?' ('+R.length+')':''}</button><button data-pws>${ic('key')}Заявки на вход${wn?' ('+wn+')':''}</button><button data-bzs>${ic('biz')}Заявки на бизнес${Z.length?' ('+Z.length+')':''}</button>${isOwner?`<button class="rd" data-chs>${ic('ban')}ЧС${LD?' (включён)':''}</button>`:''}</div>`:''}</div>`}</div>`+
   (sub?'<div id="md-l"></div>':'<div class="md-tabs" id="md-tb"></div><label class="md-s">'+ic('search')+'<input id="md-q" placeholder="Поиск по ФИО или имени" autocomplete="off" value="'+esc(q)+'"></label><div id="md-l"></div>');
-  if(view==='rep')reps();else if(view==='pw')pws();else if(view==='biz')bzs();else{tabs();list()}
+  if(view==='chs')chs();else if(view==='rep')reps();else if(view==='pw')pws();else if(view==='biz')bzs();else{tabs();list()}
 }
 function tabs(){
   const n=k=>P.filter(x=>k==='n'?!x.gender:x.gender===k).length;
@@ -157,6 +161,23 @@ function bzs(){
   document.getElementById('md-l').innerHTML=Z.map(z=>`<div class="md-card"><div class="md-ct"><b>${KN(z.kind)} «${esc(z.name)}»</b><small>${dt(z.created_at)}</small></div><small>Заявитель: ${esc(nm(z.owner))}</small><p style="margin-top:6px"><b>Чем занимается:</b> ${esc(z.activity)}</p><p class="md-sn">${esc(z.about)}</p><div class="md-bt"><button class="ok" data-bzok="${z.id}">Одобрить</button><button class="rd" data-bzno="${z.id}">Отклонить</button></div></div>`).join('')||'<div class="md-e">Заявок нет</div>';
 }
 
+/* ===== ЧС: только для владельца ===== */
+async function chs(){
+  const l=await SB_().rpc('lockdown_list');
+  if(l.error){document.getElementById('md-l').innerHTML='<div class="md-e">Нет доступа: '+esc(l.error.message)+'</div>';return}
+  LA=(l.data||[]).map(x=>x.user_id);
+  document.getElementById('md-l').innerHTML=`<div class="md-card"><b>Режим ЧС: ${LD?'включён':'выключен'}</b><p class="md-p">Когда включён, лента, профили, FreshMilk и офис открыты только модераторам и людям из списка ниже. Остальные видят заглушку.</p><div class="md-bt"><button class="${LD?'ok':'rd'}" data-chtog>${LD?'Выключить ЧС':'Включить ЧС'}</button></div></div><div class="md-card"><b>Допущены к ленте</b><div id="md-la"></div></div><label class="md-s">${ic('search')}<input id="md-cq" placeholder="Найти человека, чтобы добавить" autocomplete="off"></label><div id="md-cr"></div>`;
+  chsAllowed();chsFind();
+}
+function chsAllowed(){
+  document.getElementById('md-la').innerHTML=LA.map(id=>{const x=PM[id]||{};return `<div class="md-row"><div class="md-i"><b>${esc(pn(x))}</b></div><button class="md-ib" data-chdel="${id}" aria-label="Убрать">${ic('trash')}</button></div>`}).join('')||'<div class="md-e">Список пуст: видят только модераторы</div>';
+}
+function chsFind(){
+  const ql=(document.getElementById('md-cq').value||'').trim().toLowerCase();
+  const L=ql?P.filter(x=>!LA.includes(x.id)&&((x.fio||'')+' '+(x.name||'')).toLowerCase().includes(ql)).slice(0,10):[];
+  document.getElementById('md-cr').innerHTML=L.map(x=>`<div class="md-row"><div class="md-i"><b>${esc(pn(x))}</b><small>${esc(x.name||'')}</small></div><button class="md-ib" data-chadd="${x.id}" aria-label="Добавить">+</button></div>`).join('');
+}
+
 sec.addEventListener('click',async e=>{
   const t=e.target,b=k=>t.closest(k);let x;
   if(menu&&!b('.md-pop')&&!b('[data-rm],[data-hm]')){menu=null;draw()}
@@ -165,6 +186,7 @@ sec.addEventListener('click',async e=>{
   else if(b('[data-reps]')){view='rep';menu=null;draw()}
   else if(b('[data-pws]')){view='pw';menu=null;draw()}
   else if(b('[data-bzs]')){view='biz';menu=null;draw()}
+  else if(b('[data-chs]')){view='chs';menu=null;draw()}
   else if(b('[data-back]')){view='list';draw()}
   else if((x=b('[data-rm]'))){menu=menu===x.dataset.rm?null:x.dataset.rm;unArm=null;list()}
   else if((x=b('[data-op]'))){menu=null;list();MS.show('prof');if(window.PF)PF.open(x.dataset.op)}
@@ -201,8 +223,23 @@ sec.addEventListener('click',async e=>{
     note('Проект одобрен, счёт открыт');Z=Z.filter(z=>z.id!=x.dataset.bzok);bzs();
   }
   else if((x=b('[data-bzno]'))){bzNo(+x.dataset.bzno)}
+  else if(b('[data-chtog]')){
+    const r=await SB_().rpc('lockdown_set',{p_closed:!LD});
+    if(r.error)return note(r.error.message);
+    LD=!LD;note(LD?'ЧС включён':'ЧС выключен');chs();
+  }
+  else if((x=b('[data-chadd]'))){
+    const r=await SB_().rpc('lockdown_allow',{p_user:x.dataset.chadd});
+    if(r.error)return note(r.error.message);
+    LA.push(x.dataset.chadd);chsAllowed();chsFind();
+  }
+  else if((x=b('[data-chdel]'))){
+    const r=await SB_().rpc('lockdown_disallow',{p_user:x.dataset.chdel});
+    if(r.error)return note(r.error.message);
+    LA=LA.filter(i=>i!==x.dataset.chdel);chsAllowed();chsFind();
+  }
 });
-sec.addEventListener('input',e=>{if(e.target.id==='md-q'){q=e.target.value;list()}});
+sec.addEventListener('input',e=>{if(e.target.id==='md-q'){q=e.target.value;list()}else if(e.target.id==='md-cq')chsFind()});
 
 function banModal(uid,rid){
   const x=PM[uid]||{};
