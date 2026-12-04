@@ -776,7 +776,7 @@ function authView(msg){
   $('#mgb').hidden=true;au.hidden=false;
   au.innerHTML='<div class="mg-ac"><h2>'+(am==='in'?'Вход':'Регистрация')+'</h2>'+(sessionStorage.getItem('mj')?'<p class="mg-ai">Тебя пригласили в чат. Войди или зарегистрируйся, и мы сразу тебя добавим.</p>':'')+
   '<div class="mg-warn">НЕ ВВОДИТЬ ПАРОЛЬ ОТ НАСТОЯЩЕГО АККАУНТА MILKY SCHOOL</div><p class="mg-ai">Почта и пароль нужны только для идентификации и сохранения истории переписки.</p>'+
-  (am==='up'?'<input id="mgan" placeholder="Имя в чате" autocomplete="off"><input id="mgfio" placeholder="ФИО полностью" autocomplete="off"><p class="mg-ai">ФИО нужно, чтобы понять, что ты из школы. Оно показывается мелким бледным текстом под именем.</p>':'')+
+  (am==='up'?'<input id="mgan" placeholder="Имя в чате" autocomplete="off">':'')+
   '<input id="mgae" type="email" placeholder="Почта" autocomplete="off"><input id="mgpw" type="password" placeholder="Пароль (от 6 символов)" autocomplete="off">'+
   (am==='in'?'<a id="mgfg" style="display:block;text-align:right;font-size:12.5px;color:var(--bt);cursor:pointer;margin:-2px 0 8px">Забыли пароль?</a>':'')+
    (am==='up'?'<label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.4;margin:4px 0 8px"><input type="checkbox" id="mgcns" style="width:auto;height:auto;margin:2px 0 0;padding:0"><span>Я даю <a href="consent.html" target="_blank">согласие на обработку персональных данных</a> и ознакомлен(а) с <a href="privacy.html" target="_blank">политикой конфиденциальности</a>. Если мне нет 18 лет, мой родитель согласен.</span></label>':'')+
@@ -801,7 +801,6 @@ au.addEventListener('click',async e=>{
  let fio='';
   if(am==='up'){
     if(nn.length<2)return bad('Введи имя в чате');
-    const f=checkFio($('#mgfio').value);if(f.err)return bad(f.err);fio=f.v;
    if(!$('#mgcns').checked)return bad('Нужно согласие на обработку персональных данных');
   }
   const r=am==='in'?await sb.auth.signInWithPassword({email:em,password:pw}):await sb.auth.signUp({email:em,password:pw,options:{data:{name:nn,fio,consent:new Date().toISOString()}}});
