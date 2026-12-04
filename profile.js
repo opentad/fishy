@@ -3,13 +3,13 @@
 const H0=location.hash;
 const sec=document.createElement('section');sec.id='v-prof';sec.hidden=true;
 document.querySelector('.main').appendChild(sec);
-sec.innerHTML='<div class="pf-nt" id="pf-nt" hidden></div><div id="pf-c"></div><input type="file" id="pf-file" accept="image/*" hidden><input type="file" id="pf-pfile" accept="image/*" multiple hidden>';
+sec.innerHTML='<div class="pf-nt" id="pf-nt" hidden></div><div id="pf-c"></div><input type="file" idА="pf-file" accept="image/*" hidden><input type="file" id="pf-pfile" accept="image/*" multiple hidden>';
 const $=s=>sec.querySelector(s);
 const put=h=>{$('#pf-c').innerHTML=h};
 const db=()=>window.SB;
   async function upd(p){const r=await db().from('profiles').update(p).eq('id',S.id).select('id');if(!r.error&&!(r.data||[]).length)r.error={message:'сервер не принял изменения (нет прав)'};return r}
 const SBU='https://sjwvrljmqpbopbxqkhkl.supabase.co',SBK='sb_publishable_mWqrZq0Vw65Ahk7ZIbtlNQ_owreCtcj';
-const BKT='avatars',VIEW=300,CR=130,OUT=800,MAXP=8,MAXO=10;
+const BKT='avatars',VIEW=300,CR=130,OUT=320,MAXP=8,MAXO=10;
 const PS1='id,body,image_url,images,img_top,poll,repost_of,created_at,post_likes(count),post_comments(count)';
 const PS0='id,body,image_url,created_at,post_likes(count),post_comments(count)';
 const PSEL='id,body,image_url,images,img_top,poll,repost_of,created_at';
@@ -341,9 +341,9 @@ async function saveCropResult(){
   const sw=2*CR/c.s;
   o.getContext('2d').drawImage(c.img,(VIEW/2-CR-c.x)/c.s,(VIEW/2-CR-c.y)/c.s,sw,sw,0,0,OUT,OUT);
 
-  const blob=await new Promise(r=>o.toBlob(r,'image/jpeg',.88));
+  const blob=await new Promise(r=>o.toBlob(r,'image/jpeg',.8));
   const path=S.id+'.jpg';
-  const u=await SB.storage.from(BKT).upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'});
+  const u=await SB.storage.from(BKT).upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'31536000'});
   if(u.error){c.busy=false;draw();note('Не загрузилось: '+u.error.message);return}
   const url=SB.storage.from(BKT).getPublicUrl(path).data.publicUrl+'?v='+Date.now();
   const r=await upd({avatar_url:url});
@@ -641,7 +641,7 @@ sec.addEventListener('change',async e=>{
   let over=fs.length>room;
   for(const f of fs.slice(0,room)){
     if(!/^image\//.test(f.type)){note('Выбери картинку: JPG или PNG');continue}
-    try{const b=await shrinkImg(f,1280);S.pimgs.push({blob:b,url:URL.createObjectURL(b)})}
+    try{const b=await shrinkImg(f,1024);S.pimgs.push({blob:b,url:URL.createObjectURL(b)})}
     catch(err){note('Не удалось открыть картинку')}
   }
   draw();
@@ -984,7 +984,7 @@ async function act(e){
     const urls=[],paths=[];
     for(let i=0;i<S.pimgs.length;i++){
       const path=S.me.id+'/'+Date.now()+'_'+i+'.jpg';
-      const u=await SB.storage.from('posts').upload(path,S.pimgs[i].blob,{contentType:'image/jpeg',cacheControl:'3600'});
+      const u=await SB.storage.from('posts').upload(path,S.pimgs[i].blob,{contentType:'image/jpeg',cacheControl:'31536000'});
       if(u.error){if(paths.length)SB.storage.from('posts').remove(paths);draw();note('Фото не загрузилось: '+u.error.message);return}
       paths.push(path);urls.push(SB.storage.from('posts').getPublicUrl(path).data.publicUrl);
     }
