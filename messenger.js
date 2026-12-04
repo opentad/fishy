@@ -805,8 +805,26 @@ au.addEventListener('click',async e=>{
    if(!$('#mgcns').checked)return bad('Нужно согласие на обработку персональных данных');
   }
   const r=am==='in'?await sb.auth.signInWithPassword({email:em,password:pw}):await sb.auth.signUp({email:em,password:pw,options:{data:{name:nn,fio,consent:new Date().toISOString()}}});
-  if(r.error)return bad(tr(r.error.message));
-  if(!r.data.session)bad('Подтверди почту по письму или выключи «Confirm email» в Supabase');
+  if(r.error){if(/not confirmed/i.test(r.error.message)){await sb.auth.resend({type:'signup',email:em});return codeView(em)}return bad(tr(r.error.message))}
+  if(!r.data.session)codeView(em);
+});
+ function codeView(em){
+  $('#mgb').hidden=true;au.hidden=false;
+  au.innerHTML='<div class="mg-ac"><h2>Код из письма</h2><p class="mg-ai">Мы отправили код на '+esc(em)+'. Введи его ниже. Если письма нет, посмотри в Спаме.</p><input id="cdv" inputmode="numeric" maxlength="8" placeholder="Код" autocomplete="one-time-code" data-em="'+esc(em)+'"><div class="mg-er" id="cder"></div><button class="mg-go" id="cdok">Подтвердить</button><button class="mg-go" id="cdre" style="background:none;color:var(--bt);margin-top:4px">Отправить код ещё раз</button><button class="mg-go" id="cdback" style="background:none;color:var(--bt);margin-top:4px">Назад</button></div>';
+}
+au.addEventListener('click',async e=>{
+  const id=(e.target.closest('[id]')||{}).id,inp=$('#cdv'),er=$('#cder');
+  if(id==='cdback'){am='in';return authView()}
+  if(!inp)return;
+  const em=inp.dataset.em;
+  if(id==='cdre'){const r=await sb.auth.resend({type:'signup',email:em});er.textContent=r.error?tr(r.error.message):'Код отправлен ещё раз'}
+  if(id==='cdok'){
+    const code=inp.value.trim();
+    if(code.length<6){er.textContent='Введи код из письма';return}
+    e.target.disabled=true;
+    const r=await sb.auth.verifyOtp({email:em,token:code,type:'signup'});
+    if(r.error){er.textContent='Неверный или просроченный код';e.target.disabled=false}
+  }
 });
 au.addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('#mgag');if(b)b.click()}});
  function forgotView(step,msg,when){
