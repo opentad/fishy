@@ -1658,6 +1658,6 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='ArrowLeft')lbGo(-1);
   else if(e.key==='ArrowRight')lbGo(1);
 });
-window.rMsg=()=>{if(sb)boot();else{$('#mgb').hidden=true;au.hidden=false;au.textContent='Загрузка…'}};
+window.rMsg=()=>{if(sb){if(LIVE&&me){renderAll();return}boot()}else{$('#mgb').hidden=true;au.hidden=false;au.textContent='Загрузка…'}};
  window.MG={async dm(u){const r=await sb.rpc('create_dm',{p_user:u});if(r.error){toast('Не получилось: '+r.error.message);return}await loadAll();tab='c';q='';open(r.data.id);MS.show('msg')}};
 })();
