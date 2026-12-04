@@ -549,7 +549,7 @@ if(window.matchMedia('(min-width:821px)').matches){
 }
 renderAll();
 /* ===== SUPABASE ===== */
-const SB_URL='https://sjwvrljmqpbopbxqkhkl.supabase.co',SB_KEY='sb_publishable_mWqrZq0Vw65Ahk7ZIbtlNQ_owreCtcj';
+const SB_URL='https://ogookgcprdcdjmruyukk.supabase.co',SB_KEY='sb_publishable_amacmuGCnKODR6YZ35u5_A_Zi7vkBWS';
 let sb=null,me=null,ch=null,tch=null,am='in';const nmap={};
 const J=new URLSearchParams(location.search).get('join');if(J)sessionStorage.setItem('mj',J);
 const st2=document.createElement('style');st2.textContent=`
