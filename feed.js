@@ -4,7 +4,7 @@ const sec=document.createElement('section');sec.id='v-feed';sec.hidden=true;
 document.querySelector('.main').appendChild(sec);
 const $=s=>sec.querySelector(s);
 const db=()=>window.SB;
-const SBU='https://sjwvrljmqpbopbxqkhkl.supabase.co',SBK='sb_publishable_mWqrZq0Vw65Ahk7ZIbtlNQ_owreCtcj';
+const SBU='https://sjwvrljmqpbopbxqkhkl.supabase.co',SBK='sb_publishable_mWqrZq0Vw65Ahk7ааZIbtlNQ_owreCtcj';
 const F1='id,user_id,biz_id,body,image_url,images,img_top,poll,repost_of,created_at,post_likes(count)';
 const F0='id,user_id,biz_id,body,image_url,created_at,post_likes(count)';
 function getSB(){return new Promise(res=>{let n=0;const t=setInterval(()=>{
@@ -287,6 +287,7 @@ sec.addEventListener('click',async e=>{
 });
 $('#fd-q').addEventListener('input',e=>{st.q=e.target.value.trim().toLowerCase();if(st.me)posts()});
 chips();
-(window.RV=window.RV||{}).feed=load;
+let lastLoad=0;
+(window.RV=window.RV||{}).feed=()=>{if(Date.now()-lastLoad<60000&&st.me)return;lastLoad=Date.now();load()};
 document.addEventListener('sb',()=>{if(!sec.hidden)load()});
 })();
