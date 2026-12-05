@@ -50,6 +50,7 @@ IC.chk='M5 12.5l4.5 4.5L19 7.5';
 IC.x='M6 6l12 12M18 6L6 18';
 IC.rep='M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4';
 IC.flag='M6 4v16M6 5h11l-2 4 2 4H6';
+  IC.user='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20c0-3.5 3-6 7-6s7 2.5 7 6';
 /* иконка для меню «три точки» (самодостаточная, не зависит от CSS) */
 const icm=k=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;vertical-align:-4px"><path d="${IC[k]}"/></svg>`;
 let nt=0;
@@ -128,6 +129,8 @@ css.textContent=`
 .pf-f input,.pf-f textarea{width:100%;background:var(--c2);border:1px solid var(--pln);border-radius:14px;padding:15px 16px;font:inherit;outline:0;color:var(--ptx)}
 .pf-iw input{padding-right:70px}
 .pf-f textarea{height:96px;resize:none}
+.pf-sech{display:flex;gap:10px;align-items:center;padding:22px 0 4px;font-size:17px;font-weight:800;color:var(--ptx)}
+.pf-sech svg{width:22px;height:22px;color:var(--pkt)}
 .pf-cnt{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--pmu)}
 .pf-m{font-size:12px;margin-top:4px;color:#6fcf8a}.pf-m.e{color:var(--pkt)}
 .pf-sw{width:54px;height:30px;border-radius:15px;background:#3a4468;position:relative;border:0;cursor:pointer}
@@ -256,7 +259,9 @@ function editHtml(){
   F.map(f=>{const v=ev[f[0]]!=null?ev[f[0]]:f[3],m=S.fm[f[0]];
     const ctl=f[5]?`<textarea data-k="${f[0]}">${esc(v)}</textarea>`:`<input data-k="${f[0]}" value="${esc(v)}" maxlength="${f[4]}"><span class="pf-cnt" data-c="${f[0]}">${v.length}/${f[4]}</span>`;
     return `<div class="pf-f"><label><b>${f[1]}</b><small>${f[2]}</small></label><div><div class="pf-iw">${ctl}</div><div class="pf-m${m&&m.e?' e':''}">${m?esc(m.t):''}</div></div><button class="pf-b" data-s="${f[0]}">Сохранить</button></div>`}).join('')+
-  `<div class="pf-f"><label><b>Комментарии</b><small>Можно запретить комментарии под своими публикациями</small></label><span></span><button class="pf-sw${p.comments_off?' on':''}" data-sw role="switch" aria-checked="${!!p.comments_off}" aria-label="Запретить комментарии"><i></i></button></div></div>`;
+ `<div class="pf-sech">${ic('user')}<span>Личные данные</span></div>`+
+`<div class="pf-f"><label><b>Пароль</b><small>Новый пароль для входа. Работает и если входишь через Google</small></label><div><div class="pf-iw"><input type="password" id="pf-pw" placeholder="Минимум 6 символов" autocomplete="new-password"></div><div class="pf-m${S.fm.pw&&S.fm.pw.e?' e':''}">${S.fm.pw?esc(S.fm.pw.t):''}</div></div><button class="pf-b" data-pw>Сохранить</button></div>`+
+    `<div class="pf-f"><label><b>Комментарии</b><small>Можно запретить комментарии под своими публикациями</small></label><span></span><button class="pf-sw${p.comments_off?' on':''}" data-sw role="switch" aria-checked="${!!p.comments_off}" aria-label="Запретить комментарии"><i></i></button></div></div>`;
 }
 
 function cropHtml(){
@@ -940,6 +945,13 @@ async function act(e){
   else if(b('[data-edit]')){S.ed=true;draw();const el=$('.pf-ed');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
   else if(b('[data-x]')){S.ed=false;S.ev={};S.fm={};draw()}
   else if(b('[data-dm]')){if(window.MG)MG.dm(S.id);else note('Личные сообщения скоро появятся')}
+    else if(b('[data-pw]')){
+  const v=$('#pf-pw').value;
+  if(v.length<6){S.fm.pw={t:'Минимум 6 символов',e:1};draw();return}
+  const r=await SB.auth.updateUser({password:v});
+  if(r.error){S.fm.pw={t:'Не получилось: '+r.error.message,e:1};draw();return}
+  S.fm.pw={t:'Пароль изменён',e:0};draw();
+}
   else if(b('[data-sw]')){
     const on=!S.p.comments_off,r=await upd({comments_off:on});
     if(r.error){note('Не получилось: '+r.error.message);return}
