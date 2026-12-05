@@ -1108,4 +1108,4 @@ document.addEventListener('sb',()=>{if(!sec.hidden)render(want)});
     else if(++n>100)clearInterval(t);
   },100);
 })();
-})();
+})(); 
