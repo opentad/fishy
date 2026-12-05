@@ -70,7 +70,7 @@ let voiceState='idle',voiceRecorder=null,voiceChunks=[],voiceBlob=null,voicePrev
 const voiceURLCache=new Map();
  let micMode='audio',voiceKind='audio',holdDown=false,holdTimer=null,holdFired=false;
 const cur=()=>C.find(c=>c.id===sel);
-const nm=c=>c.m.length>2?(c.title||c.m.filter(x=>x!==ME).join(', ')):(c.m.filter(x=>x!==ME).join(', ')||c.title||'Новый чат');
+const nm=c=>c.notes?'Заметки':c.m.length>2?(c.title||c.m.filter(x=>x!==ME).join(', ')):(c.m.filter(x=>x!==ME).join(', ')||c.title||'Новый чат');
 const last=c=>c.msgs[c.msgs.length-1];
 const tx=m=>m.stk?'Стикер':(m.x||(m.f?(m.f.ph?'Фото':m.f.voice?'🎙️ Голосовое сообщение':'📎 '+m.f.n):''));
 const hits=c=>{const ql=cq.toLowerCase(),r=[];if(sOpen&&ql)c.msgs.forEach((m,i)=>{if((m.x||'').toLowerCase().includes(ql))r.push(i)});return r};
@@ -302,7 +302,7 @@ function rList(){
   }
   const ql=q.toLowerCase();
   const L=C.filter(c=>!ql||nm(c).toLowerCase().includes(ql)||c.msgs.some(m=>(m.x||'').toLowerCase().includes(ql)))
-    .sort((a,b)=>(b.bot?1:0)-(a.bot?1:0)||last(b).t-last(a).t);
+    .sort((a,b)=>(b.notes?2:b.bot?1:0)-(a.notes?2:a.bot?1:0)||last(b).t-last(a).t);
   box.innerHTML=L.map(c=>{
     const lm=last(c);
     let line;
@@ -324,7 +324,7 @@ function rHead(){
     avW(c)+
     '<div class="mg-hi"><b>'+esc(nm(c))+'</b><small>'+esc(sub)+'</small></div>'+
     (c.sys?'':'<button class="mg-ib'+(sOpen?' on':'')+'" id="mgsb" title="Поиск в чате">'+ic('search')+'</button>'+
-      (c.bot?'':'<button class="mg-ib'+(aOpen?' on':'')+'" id="mgad" title="Добавить участника">'+ic('adduser')+'</button>'))+
+      (c.bot||c.notes?'':'<button class="mg-ib'+(aOpen?' on':'')+'" id="mgad" title="Добавить участника">'+ic('adduser')+'</button>'))+
     (c.sys||c.bot?'':dots())+fsb+'<button class="mg-ib x" id="mgx" title="Закрыть чат">'+ic('close')+'</button>';
 }
 function rBar(){
@@ -498,7 +498,7 @@ sec.addEventListener('click',e=>{
 else if(b('[data-ylogout]'))yLogout();
    else if(b('#mgdots')){menuOpen=menuOpen?0:1;rHead()}
   else if(b('#mgpoll')){menuOpen=0;rHead();pollModal()}
-  else if(b('.mg-hd>.mg-w')||b('.mg-hi')){const c=cur();if(c&&!c.sys){iOpen=iOpen?0:1;rInfo();if(!iOpen)rMsgs();else{loadBl().then(rInfo);refreshSeen().then(rInfo)}}}
+  else if(b('.mg-hd>.mg-w')||b('.mg-hi')){const c=cur();if(c&&!c.sys&&!c.notes){iOpen=iOpen?0:1;rInfo();if(!iOpen)rMsgs();else{loadBl().then(rInfo);refreshSeen().then(rInfo)}}}
 else if(b('[data-iback]')){iOpen=0;rInfo();rMsgs()}
 else if(b('[data-blk]'))toggleBlock(peer(cur()));
 else if(b('[data-delchat]'))delChatModal();
@@ -739,7 +739,7 @@ await loadVotes();
     const u=b.data.filter(x=>x.chat_id===c.id).map(x=>x.user_id),page=pageByChat[c.id]||{hasMore:false,cursor:null};
     const m=ms.filter(x=>x.chat_id===c.id).reverse().map(toM).filter(x=>!CL[c.id]||x.t>CL[c.id]);
     if(!m.length){if(CL[c.id])return null;m.push({w:'sys',x:'Чат создан',t:Date.parse(c.created_at)})}
-    return{id:c.id,code:c.invite_code,uids:u,title:c.title||'',un:un[c.id]||0,m:u.map(x=>nmap[x]||'Участник'),msgs:m,hasMore:page.hasMore,olderCursor:page.cursor,loadingOlder:false}}).filter(Boolean));
+    return{id:c.id,notes:c.title==='§notes§',code:c.invite_code,uids:u,title:c.title==='§notes§'?'':(c.title||''),un:un[c.id]||0,m:u.map(x=>nmap[x]||'Участник'),msgs:m,hasMore:page.hasMore,olderCursor:page.cursor,loadingOlder:false}}).filter(Boolean));
  const yh=await sb.from('yari_messages').select('role,text,created_at').order('created_at',{ascending:false}).limit(100);
  if(yh.error)toast('История Yari не загрузилась: '+yh.error.message);
   const ym=(yh.data||[]).reverse().map(r=>({w:r.role==='user'?ME:'Yari',x:r.text,uid:r.role==='user'?me.id:'yari',t:Date.parse(r.created_at)}));
@@ -894,8 +894,9 @@ function typers(c){const t=Date.now();return(c.uids||[]).filter(u=>u!==me.id&&t-
 /* аватарка человека: буква на цветном фоне, а если в профиле есть картинка, она ложится сверху */
 function avImg(u){const s=AV[u];return s&&AVOK.test(s)?'<img src="'+esc(s)+'" alt="" onerror="this.remove()">':''}
 function avU(u,n,s,x){return'<span class="mg-a'+(s?' s':'')+(x?' '+x:'')+'" style="background:'+col(n)+'">'+esc(ini(n))+avImg(u)+'</span>'}
-function avW(c){if(c.bot)return'<span class="mg-w"><span class="mg-a"><img src="'+YARI_AVA+'" alt=""></span></span>';const on=isDM(c)&&seen(peer(c))==='В сети',p=isDM(c)?peer(c):null;return'<span class="mg-w"><span class="mg-a" style="background:'+col(nm(c))+'">'+(c.sys?ic('bell'):esc(ini(nm(c))))+(p?avImg(p):'')+'</span>'+(on?'<u></u>':'')+'</span>'}
+function avW(c){if(c.notes)return'<span class="mg-w"><span class="mg-a" style="background:#4a8fd9">'+ic('bookmark')+'</span></span>';if(c.bot)return'<span class="mg-w"><span class="mg-a"><img src="'+YARI_AVA+'" alt=""></span></span>';const on=isDM(c)&&seen(peer(c))==='В сети',p=isDM(c)?peer(c):null;return'<span class="mg-w"><span class="mg-a" style="background:'+col(nm(c))+'">'+(c.sys?ic('bell'):esc(ini(nm(c))))+(p?avImg(p):'')+'</span>'+(on?'<u></u>':'')+'</span>'}
 function subline(c){
+ if(c.notes)return'только для тебя';
  if(c.bot)return'бот';
   const t=typers(c);
   if(isDM(c))return t.length?'печатает...':seen(peer(c));
@@ -928,7 +929,8 @@ function showPop(b){
   if(need>0)b.scrollTop+=need;
 }
  Object.assign(PA,{door:'M15 4.5h3.2a1.3 1.3 0 0 1 1.3 1.3v12.4a1.3 1.3 0 0 1-1.3 1.3H15M3.5 12h11M7.3 8.2L3.5 12l3.8 3.8',ban:'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM6 6l12 12'});
-const st9=document.createElement('style');st9.textContent=`
+ Object.assign(PA,{bookmark:'M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z'});
+ const st9=document.createElement('style');st9.textContent=`
 .mg-int{flex:1;overflow-y:auto;padding:8px 0 20px}
 .mg-ir{display:flex;gap:12px;align-items:center;width:100%;height:50px;padding:0 20px;font-weight:600;font-size:14.5px;color:#34404e;text-align:left}
 .mg-ir:hover{background:#f4f5f7}
@@ -1490,7 +1492,9 @@ async function boot0(){
   if(!me){if(ch){sb.removeChannel(ch);ch=null}C.splice(0);sel=null;LIVE=0;badge();setMyAva();authView();return}
   au.hidden=true;au.innerHTML='';$('#mgb').hidden=true;
   if(me.user_metadata&&me.user_metadata.fio){const rf=await sb.rpc('set_fio',{p_fio:me.user_metadata.fio});if(rf.error)toast('ФИО не сохранилось: '+rf.error.message)}
-  await loadAll();loadSk();LIVE=1;setMyAva();touch();yariStatus();if(me.user_metadata&&me.user_metadata.fio)sb.rpc('set_fio',{p_fio:me.user_metadata.fio});
+  await loadAll();
+if(!C.some(z=>z.notes)&&!window.NM){window.NM=1;const rn=await sb.rpc('create_chat',{p_title:'§notes§'});if(!rn.error)await loadAll();window.NM=0}
+loadSk();LIVE=1;setMyAva();touch();yariStatus();if(me.user_metadata&&me.user_metadata.fio)sb.rpc('set_fio',{p_fio:me.user_metadata.fio});
   if(!C.some(z=>z.id===sel))sel=null;
   $('#mgb').hidden=false;
   const code=sessionStorage.getItem('mj');
