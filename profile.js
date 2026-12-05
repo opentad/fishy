@@ -8,7 +8,7 @@ const $=s=>sec.querySelector(s);
 const put=h=>{$('#pf-c').innerHTML=h};
 const db=()=>window.SB;
   async function upd(p){const r=await db().from('profiles').update(p).eq('id',S.id).select('id');if(!r.error&&!(r.data||[]).length)r.error={message:'сервер не принял изменения (нет прав)'};return r}
-const SBU='https://sjwvrljmqpbopbxqkhkl.supabase.co',SBK='sb_publishable_mWqrZq0Vw65Ahk7ZIbtlNQ_owreCtcj';
+const SBU='https://ogookgcprdcdjmruyukk.supabase.co',SBK='sb_publishable_amacmuGCnKODR6YZ35u5_A_Zi7vkBWS';
 const BKT='avatars',VIEW=300,CR=130,OUT=320,MAXP=8,MAXO=10;
 const PS1='id,body,image_url,images,img_top,poll,repost_of,created_at,post_likes(count),post_comments(count)';
 const PS0='id,body,image_url,created_at,post_likes(count),post_comments(count)';
