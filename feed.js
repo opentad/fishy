@@ -4,7 +4,7 @@ const sec=document.createElement('section');sec.id='v-feed';sec.hidden=true;
 document.querySelector('.main').appendChild(sec);
 const $=s=>sec.querySelector(s);
 const db=()=>window.SB;
-const SBU='https://sjwvrljmqpbopbxqkhkl.supabase.co',SBK='sb_publishable_mWqrZq0Vw65Ahk7ааZIbtlNQ_owreCtcj';
+const SBU='https://ogookgcprdcdjmruyukk.supabase.co',SBK='sb_publishable_amacmuGCnKODR6YZ35u5_A_Zi7vkBWS';
 const F1='id,user_id,biz_id,body,image_url,images,img_top,poll,repost_of,created_at,post_likes(count)';
 const F0='id,user_id,biz_id,body,image_url,created_at,post_likes(count)';
 function getSB(){return new Promise(res=>{let n=0;const t=setInterval(()=>{
