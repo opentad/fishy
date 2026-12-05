@@ -772,6 +772,13 @@ function rInv(){
   if(!c||!aOpen){a.innerHTML='';return}
   a.innerHTML='<div class="mg-ap"><small>Отправь ссылку тому, кого хочешь добавить. Он зарегистрируется или войдёт и сразу увидит переписку за последние 30 дней.'+(c.m.length===2?' С третьим участником чат станет групповым.':'')+'</small><div class="mg-ch"><button data-inv="1">Скопировать ссылку</button><button data-code="1">Код: '+esc(c.code)+'</button></div></div>';
 }
+ async function googleLogin(){
+  const {error}=await sb.auth.signInWithOAuth({
+    provider:'google',
+    options:{redirectTo:location.origin+location.pathname+location.search}
+  });
+  if(error)alert(error.message);
+}
 function authView(msg){
   $('#mgb').hidden=true;au.hidden=false;
   au.innerHTML='<div class="mg-ac"><h2>'+(am==='in'?'Вход':'Регистрация')+'</h2>'+(sessionStorage.getItem('mj')?'<p class="mg-ai">Тебя пригласили в чат. Войди или зарегистрируйся, и мы сразу тебя добавим.</p>':'')+
@@ -780,7 +787,7 @@ function authView(msg){
   '<input id="mgae" type="email" placeholder="Почта" autocomplete="off"><input id="mgpw" type="password" placeholder="Пароль (от 6 символов)" autocomplete="off">'+
   (am==='in'?'<a id="mgfg" style="display:block;text-align:right;font-size:12.5px;color:var(--bt);cursor:pointer;margin:-2px 0 8px">Забыли пароль?</a>':'')+
    (am==='up'?'<label style="display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.4;margin:4px 0 8px"><input type="checkbox" id="mgcns" style="width:auto;height:auto;margin:2px 0 0;padding:0"><span>Я даю <a href="consent.html" target="_blank">согласие на обработку персональных данных</a> и ознакомлен(а) с <a href="privacy.html" target="_blank">политикой конфиденциальности</a>. Если мне нет 18 лет, мой родитель согласен.</span></label>':'')+
-   '<div class="mg-er" id="mgaer">'+(msg||'')+'</div><button class="mg-go" id="mgag">'+(am==='in'?'Войти':'Зарегистрироваться')+'</button><button class="mg-go" id="mgsw" style="background:none;color:var(--bt);margin-top:4px">'+(am==='in'?'Нет аккаунта? Регистрация':'Уже есть аккаунт? Войти')+'</button><p class="mg-ai" style="font-size:10.5px;opacity:.6;text-align:center;margin:12px 0 0">Не имеет отношения к ООО «Милки Компани»</p></div>';
+   '<div class="mg-er" id="mgaer">'+(msg||'')+'</div><button class="mg-go" id="mgag">'+(am==='in'?'Войти':'Зарегистрироваться')+'</button><button class="mg-go" id="mgsw" style="background:none;color:var(--bt);margin-top:4px">'+(am==='in'?'Нет аккаунта? Регистрация':'Уже есть аккаунт? Войти')+'</button><button class="mg-go" onclick="googleLogin()" style="background:none;color:var(--bt);border:1px solid var(--bt);margin-top:8px">Войти через Google</button><p class="mg-ai" style="font-size:10.5px;opacity:.6;text-align:center;margin:12px 0 0">Не имеет отношения к ООО «Милки Компани»</p></div>';
 }
  function checkFio(s){
   const PAT=/(ович|евич|ьич|ич|овна|евна|ьевна|ична|инична|ыч|оглы|кызы|кизи|улы|угли)$/i;
