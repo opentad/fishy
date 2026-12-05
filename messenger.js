@@ -359,6 +359,7 @@ function rMsgs(keep){
   c.msgs.forEach((m,i)=>{
     const d=new Date(m.t).toDateString();
     if(d!==day){day=d;h+='<div class="mg-d"><span>'+dm(m.t)+'</span></div>'}
+   if(NU&&NU.cid===c.id&&NU.k&&nuk(m)===NU.k)h+='<div class="mg-nw" id="mgnew"><span>Новые сообщения</span></div>';
     if(m.w==='sys'){h+='<div class="mg-n">'+esc(m.x)+'</div>';return}
     const me=m.w===ME;
     h+='<div class="mg-r1'+(me?' me':'')+'">'+
@@ -1685,6 +1686,62 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape')closeLb();
   else if(e.key==='ArrowLeft')lbGo(-1);
   else if(e.key==='ArrowRight')lbGo(1);
+});
+ /* ===== НОВЫЕ СООБЩЕНИЯ, КНОПКА ВНИЗ И УПОМИНАНИЯ ===== */
+var NU=null,MN=[];
+PA.chev='M5 9.5l7 5.5 7-5.5';
+const fabCss=document.createElement('style');
+fabCss.textContent=`
+.mg-r{position:relative}
+#mgfab{position:absolute;right:22px;bottom:80px;z-index:7;display:flex;flex-direction:column;gap:10px;align-items:center}
+#mgfab[hidden]{display:none}
+.mg-r:has(#mgint:not([hidden])) #mgfab{display:none}
+.mg-fb{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#7d858c;box-shadow:0 2px 10px rgba(0,0,0,.25);font-size:21px;font-weight:600;line-height:1}
+.mg-fb[hidden]{display:none}
+.mg-fb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mg-fb i{position:absolute;top:-7px;left:-7px;min-width:20px;height:20px;border-radius:10px;background:#8774e1;color:#fff;font-style:normal;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+.mg.fs .mg-fb{background:#2c2c2c;color:#ddd}
+.mg-nw{text-align:center}
+.mg-nw span{display:block;background:rgba(135,116,225,.2);color:#6a58c9;border-radius:12px;padding:5px 12px;font-size:12.5px;font-weight:600}
+.mg.fs .mg-nw span{color:#b5a9ff}`;
+document.head.appendChild(fabCss);
+$('.mg-r',sec).insertAdjacentHTML('beforeend','<div id="mgfab" hidden><button class="mg-fb" id="mgmen" hidden title="Ответы и упоминания">@<i></i></button><button class="mg-fb" id="mgbtm" hidden title="Вниз">'+ic('chev')+'</button></div>');
+function nuk(m){return m.id||('t'+m.t)}
+function isMen(c,m){
+  if(!me||!m||m.w==='sys'||m.uid===me.id||c.bot||c.sys||c.notes||(c.uids||[]).length<3)return false;
+  if((m.x||'').toLowerCase().includes('@'+ME.toLowerCase()))return true;
+  const o=m.rt?findMsg(m.rt):null;
+  return !!(o&&o.uid===me.id);
+}
+function setNU(id){
+  const c=C.find(z=>z.id===id);NU=null;MN=[];
+  if(!c||c.sys||!LIVE)return;
+  const rd=RD[id]||0,un=c.msgs.filter(m=>m.w!=='sys'&&m.w!==ME&&m.t>rd);
+  if(!un.length)return;
+  NU={cid:id,k:nuk(un[0]),go:1};
+  MN=un.filter(m=>isMen(c,m)).map(m=>m.id);
+}
+function fabPos(){const f=$('#mgfab'),ft=$('#mgf');if(f&&ft)f.style.bottom=(ft.offsetHeight+14)+'px'}
+function fabUpd(){
+  const f=$('#mgfab');if(!f)return;
+  const c=cur(),b=$('#mgm');
+  if(!c||c.sys){f.hidden=true;return}
+  const gap=b.scrollHeight-b.scrollTop-b.clientHeight;
+  if(MN.length&&!sec.hidden&&!document.hidden){
+    const t=b.scrollTop,h=b.clientHeight;
+    MN=MN.filter(k=>{const e=b.querySelector('.mg-b[data-mid="'+k+'"]');return !(e&&e.offsetTop+e.offsetHeight>t&&e.offsetTop<t+h)});
+  }
+  const dn=$('#mgbtm'),at=$('#mgmen');
+  dn.hidden=gap<150;at.hidden=!MN.length;
+  at.querySelector('i').textContent=MN.length>99?'99+':MN.length;
+  f.hidden=dn.hidden&&at.hidden;
+  fabPos();
+}
+$('#mgm').addEventListener('scroll',fabUpd,{passive:true});
+if(window.ResizeObserver)new ResizeObserver(fabPos).observe($('#mgf'));
+sec.addEventListener('click',e=>{
+  if(e.target.closest('#mgbtm')){const b=$('#mgm');b.scrollTo({top:b.scrollHeight,behavior:'smooth'});return}
+  if(e.target.closest('#mgmen')){const k=MN[0];if(k===undefined)return;jump(k);MN.shift();fabUpd()}
 });
 window.rMsg=()=>{if(sb){if(LIVE&&me){renderAll();return}boot()}else{$('#mgb').hidden=true;au.hidden=false;au.textContent='Загрузка…'}};
  window.MG={async dm(u){const r=await sb.rpc('create_dm',{p_user:u});if(r.error){toast('Не получилось: '+r.error.message);return}await loadAll();tab='c';q='';open(r.data.id);MS.show('msg')}};
