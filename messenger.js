@@ -772,13 +772,13 @@ function rInv(){
   if(!c||!aOpen){a.innerHTML='';return}
   a.innerHTML='<div class="mg-ap"><small>Отправь ссылку тому, кого хочешь добавить. Он зарегистрируется или войдёт и сразу увидит переписку за последние 30 дней.'+(c.m.length===2?' С третьим участником чат станет групповым.':'')+'</small><div class="mg-ch"><button data-inv="1">Скопировать ссылку</button><button data-code="1">Код: '+esc(c.code)+'</button></div></div>';
 }
- async function googleLogin(){
+ window.googleLogin=async function(){
   const {error}=await sb.auth.signInWithOAuth({
     provider:'google',
     options:{redirectTo:location.origin+location.pathname+location.search}
   });
   if(error)alert(error.message);
-}
+};
 function authView(msg){
   $('#mgb').hidden=true;au.hidden=false;
   au.innerHTML='<div class="mg-ac"><h2>'+(am==='in'?'Вход':'Регистрация')+'</h2>'+(sessionStorage.getItem('mj')?'<p class="mg-ai">Тебя пригласили в чат. Войди или зарегистрируйся, и мы сразу тебя добавим.</p>':'')+
